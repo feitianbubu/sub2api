@@ -245,8 +245,6 @@ var claudeCodeSecurityMonitorMarkers = []string{
 	"## SOFT BLOCK",
 	"## Classification Process",
 	"## Output Format",
-	"<block>yes</block>",
-	"<block>no</block>",
 }
 
 // isClaudeCodeSecurityMonitorPrompt 识别 Claude Code auto 模式安全监视器分类器请求。
@@ -284,7 +282,9 @@ func hasAllClaudeCodeSecurityMonitorMarkers(text string) bool {
 			return false
 		}
 	}
-	return true
+	// 实测 2.1.358：先发要求 severity 评分的请求，失败后回退到 block yes/no 格式。
+	return strings.Contains(text, "<severity>N</severity>") ||
+		(strings.Contains(text, "<block>yes</block>") && strings.Contains(text, "<block>no</block>"))
 }
 
 // isClaudeCodeBackgroundStatePrompt 识别后台会话的状态分类请求（实测 2.1.351，X-App: cli-bg）。

@@ -186,6 +186,22 @@ func TestClaudeCodeValidator_SecurityMonitorWithoutBillingBlock(t *testing.T) {
 			wantAccept: true,
 		},
 		{
+			name:    "classifier with severity output",
+			headers: validHeaders,
+			body: validBody(strings.NewReplacer(
+				"<block>yes</block>", "<severity>N</severity>",
+				"<block>no</block>", "<severity>N</severity>",
+			).Replace(string(monitorPrompt))),
+			wantAccept: true,
+		},
+		{
+			name:    "classifier without a known output format",
+			headers: validHeaders,
+			body: validBody(strings.NewReplacer(
+				"<block>yes</block>", "", "<block>no</block>", "",
+			).Replace(string(monitorPrompt))),
+		},
+		{
 			name: "non-Claude user agent",
 			headers: map[string]string{
 				"User-Agent":        "curl/8.0.0",
