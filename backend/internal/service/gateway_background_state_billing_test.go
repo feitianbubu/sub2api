@@ -26,6 +26,9 @@ func TestGatewayService_Forward_BackgroundStateBillingBlock(t *testing.T) {
 	supplement := map[string]any{"type": "text", "text": "HANDED OVER FOR THE USER'S OWN MERGE OR REVIEW"}
 	billing := map[string]any{"type": "text", "text": "x-anthropic-billing-header: cc_version=2.1.351.abc; cc_entrypoint=sdk-cli;"}
 	identity := map[string]any{"type": "text", "text": claudeCodeSystemPrompt}
+	monitorRaw, err := os.ReadFile("testdata/security_monitor_system_prompt.txt")
+	require.NoError(t, err)
+	monitor := map[string]any{"type": "text", "text": string(monitorRaw)}
 
 	tests := []struct {
 		name        string
@@ -34,6 +37,7 @@ func TestGatewayService_Forward_BackgroundStateBillingBlock(t *testing.T) {
 		wantAdded   bool
 	}{
 		{name: "oauth without block", accountType: AccountTypeOAuth, system: []any{prompt, supplement}, wantAdded: true},
+		{name: "security monitor without block", accountType: AccountTypeOAuth, system: []any{monitor}, wantAdded: true},
 		{name: "setup token without block", accountType: AccountTypeSetupToken, system: []any{prompt}, wantAdded: true},
 		{name: "block already present", accountType: AccountTypeOAuth, system: []any{billing, prompt, supplement}},
 		{name: "main conversation without block", accountType: AccountTypeOAuth, system: []any{identity}},

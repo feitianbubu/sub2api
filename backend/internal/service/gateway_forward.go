@@ -258,8 +258,10 @@ func (s *GatewayService) Forward(ctx context.Context, c *gin.Context, account *A
 
 	shouldMimicClaudeCode := account.IsOAuth() && !isClaudeCode
 
-	if account.IsOAuth() && isClaudeCode && bytes.Contains(body, []byte(claudeCodeBackgroundStatePromptPrefix)) {
-		if err := replaceBody(ensureBackgroundStateBillingBlock(body, clientUserAgent)); err != nil {
+	if systemRaw := parsed.SystemRaw(); account.IsOAuth() && isClaudeCode &&
+		(bytes.Contains(systemRaw, []byte(claudeCodeBackgroundStatePromptPrefix)) ||
+			bytes.Contains(systemRaw, []byte(claudeCodeSecurityMonitorPromptPrefix))) {
+		if err := replaceBody(ensureClassifierBillingBlock(body, clientUserAgent)); err != nil {
 			return nil, err
 		}
 	}
