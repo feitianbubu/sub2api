@@ -10,6 +10,36 @@ permissions:
   contents: read
 
 jobs:
+  # rebase 上游会重写 sub2api 分支,被覆盖的头不打 tag 钉住就找不回对应源码。
+  backup:
+    if: github.event.forced && github.ref == 'refs/heads/sub2api'
+    name: Tag the overwritten head
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Tag it
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # 已被覆盖,不在任何 ref 的可达集里,得点名 fetch
+          git fetch --no-tags origin "$BEFORE"
+
+          TAG="pre-rebase/$(git describe --tags --match 'v*' --abbrev=0 "$BEFORE")-g$(git rev-parse --short=10 "$BEFORE")"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "已备份过,跳过"
+            exit 0
+          fi
+
+          # 走 git 而非 REST:建 ref 的 API 只在可达集里解析 sha,对已被覆盖的头恒 404
+          echo "备份 $BEFORE -> $TAG"
+          git push origin "$BEFORE:refs/tags/$TAG"
+
   build:
     name: Build & push AMD64 Docker image
     runs-on: ubuntu-latest
@@ -21,7 +51,7 @@ jobs:
       - name: Resolve version
         id: v
         run: |
-          # 基准取 VERSION 文件而非 git describe:fork 不同步上游标签
+          # 浅克隆拿不到标签,版本基准读 VERSION 文件
           BASE="$(tr -d '\r\n' < backend/cmd/server/VERSION)"
           VERSION="${BASE:?empty VERSION file}-b${GITHUB_RUN_NUMBER}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
